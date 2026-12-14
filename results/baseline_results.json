@@ -1,0 +1,14 @@
+{
+  "agent": "RandomAgent",
+  "episodes": 100,
+  "seed": 42,
+  "mean_return": -115.55,
+  "std_return": 5.793746628909485,
+  "mean_steps": 16.66,
+  "success_rate": 0.0,
+  "outcomes": {
+    "success": 0,
+    "out_of_energy": 89,
+    "trap": 11
+  }
+}
