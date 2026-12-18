@@ -15,9 +15,9 @@ class CourierEnv:
             self.grid = np.array([
                 [0, 0, 0, 1, 0, 0],
                 [0, 1, 0, 1, 4, 0],
-                [0, 1, 0, 0, 0, 2],
-                [0, 3, 0, 1, 1, 0],
-                [0, 0, 0, 2, 0, 5],
+                [0, 1, 0, 0, 0, 0],
+                [0, 3, 0, 1, 2, 0],
+                [0, 0, 2, 0, 0, 5],
             ], dtype=int)
         else:
             self.grid = np.array(grid, dtype=int)

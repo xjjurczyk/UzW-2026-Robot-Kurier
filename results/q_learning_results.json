@@ -1,0 +1,20 @@
+{
+  "agent": "QLearningAgent",
+  "train_episodes": 3000,
+  "eval_episodes": 100,
+  "seed": 42,
+  "alpha": 0.1,
+  "gamma": 0.99,
+  "epsilon_min": 0.05,
+  "epsilon_decay": 0.995,
+  "mean_return": 98.0,
+  "std_return": 0.0,
+  "mean_steps": 14.0,
+  "success_rate": 1.0,
+  "outcomes": {
+    "success": 100,
+    "out_of_energy": 0,
+    "trap": 0,
+    "timeout": 0
+  }
+}

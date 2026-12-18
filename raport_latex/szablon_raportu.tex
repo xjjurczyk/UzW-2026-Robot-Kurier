@@ -90,6 +90,7 @@ Akcja & Opis \\
 \subsection{Funkcja nagrody}
 
 
+
 \begin{equation}
     r_t = \begin{cases}
         100 & \text{jeśli paczka dostarczona na metę (sukces)} \\
@@ -121,53 +122,63 @@ Zużycie energii jest stałe i wynosi dokładnie 1 jednostkę na każdy wykonany
 
 \subsection{Struktura repozytorium}
 
-Należy krótko opisać strukturę repozytorium i najważniejsze pliki projektu.
+Projekt podzieliłem na osobne katalogi, żeby oddzielić kod źródłowy, wyniki eksperymentów i sprawozdanie. Wymagane biblioteki znajdują się w pliku requirements.txt
 
 \begin{verbatim}
-repozytorium/
+UzW-2026-Robot-Kurier/
 |-- src/
-|-- experiments/
-|-- report/
+|   |-- env.py
+|   |-- baseline.py
+|   |-- q_learning.py
+|   |-- test_env.py
 |-- results/
-`-- README.md
+|   |-- baseline_results.json
+|   |-- q_learning_results.json
+|-- raport_latex/
+|-- requirements.txt
+|-- README.md
+
 \end{verbatim}
 
 \subsection{Środowisko}
-
-Należy opisać sposób implementacji środowiska, w szczególności funkcje inicjalizacji epizodu oraz wykonania kroku środowiska.
+Środowisko zostało zaimplementowane w klasie \texttt{CourierEnv} w pliku \texttt{src/env.py}. Plansza reprezentowana jest jako dwuwymiarowa tablica biblioteki \texttt{numpy} o wymiarach $6 \times 5$, gdzie poszczególne wartości oznaczają: \texttt{0} -- puste pole, \texttt{1} -- ścianę, \texttt{2} -- pułapkę, \texttt{3} -- stację ładowania, \texttt{4} -- paczkę, \texttt{5} -- punkt docelowy.
 
 \subsection{Agent bazowy}
 
-Należy opisać agenta losowego, heurystycznego albo inny baseline wykorzystany do porównania z agentem uczącym się.
+Jako punkt odniesienia zaimplementowałem w pliku \texttt{src/baseline.py} agenta losowego (\texttt{RandomAgent}). W każdym kroku wybiera on losowo jedną z 4 dozwolonych akcji, bez korzystania z informacji o stanie. Zastosowanie stałego seeda (\texttt{seed = 42}) zapewnia powtarzalność wyników. Skrypt uruchamia 100 pełnych epizodów, wylicza średni zwrot, odchylenie standardowe, średnią liczbę kroków oraz skuteczność i zapisuje wyniki w pliku \texttt{results/baseline\_results.json}.
 
 \subsection{Agent uczący się}
 
-Należy opisać zastosowany algorytm RL lub DRL, jego parametry oraz sposób implementacji. W przypadku Q-tab należy opisać reprezentację tablicy wartości. W przypadku DRL należy opisać wejścia modelu, wyjścia modelu, architekturę oraz sposób uczenia.
+Jako algorytm wybrałem tablicowy Q-learning, zaimplementowany w klasie \texttt{QLearningAgent} w pliku \texttt{src/q\_learning.py}. Ponieważ przestrzeń stanów jest dyskretna i niewielka (dla mapy $6 \times 5$ i energii maksymalnej $10$ wynosi $6 \cdot 5 \cdot 11 \cdot 2 = 660$ stanów), tablicę wartości Q reprezentuję jako pięciowymiarową tablicę \texttt{numpy} o wymiarach $(6, 5, 11, 2, 4)$, zainicjalizowaną zerami.
+Podczas treningu agent korzysta ze strategii $\varepsilon$-greedy: startuje od pełnej eksploracji ($\varepsilon = 1{,}0$), a po każdym epizodzie wartość $\varepsilon$ jest mnożona przez współczynnik wygaszania $0{,}995$ aż do minimum $0{,}05$. Aktualizacja wartości odbywa się zgodnie ze standardowym wzorem Q-learningu z parametrami $\alpha = 0{,}1$ oraz $\gamma = 0{,}99$. W kodzie rozdzielono fazę uczenia od fazy ewaluacji. Zastosowano również limit maksymalnej liczby kroków w epizodzie (\texttt{max\_steps = 200}), co zabezpiecza program przed nieskończoną pętlą w przypadku krążenia agenta wokół stacji ładowania.
 
 \section{Plan eksperymentów}
 
 Należy opisać eksperymenty zaplanowane w celu oceny działania agenta.
 
-\begin{center}
-\begin{tabular}{p{0.24\textwidth}p{0.30\textwidth}p{0.30\textwidth}}
-\toprule
-Eksperyment & Co jest zmieniane? & Co jest mierzone? \\
-\midrule
-E1 & Do uzupełnienia & Do uzupełnienia \\
-E2 & Do uzupełnienia & Do uzupełnienia \\
-E3 & Do uzupełnienia & Do uzupełnienia \\
-\bottomrule
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|p{6cm}|p{6cm}|}
+\hline
+\textbf{Eksperyment} & \textbf{Co jest zmieniane?} & \textbf{Co jest mierzone?} \\
+\hline
+E1 & Rodzaj agenta (\texttt{RandomAgent} vs. \texttt{QLearningAgent} na mapie bazowej) & Średni zwrot, skuteczność dostaw (\%), średnia długość epizodu, przyczyny porażek \\
+\hline
+E2 & Hiperparametry Q-learningu ($\alpha \in \{0{,}1, 0{,}3\}$, $\gamma \in \{0{,}9, 0{,}99\}$, tempo spadku $\varepsilon$) & Krzywa uczenia, szybkość zbieżności, końcowy średni zwrot i stabilność wyników \\
+\hline
+E3 & Warianty mapy (mapa bazowa vs. prostsza i trudniejsza z mniejszą energią oraz dodatkowymi pułapkami) & Skuteczność dostaw (\%), średnia liczba kroków, zdolność do planowania ładowania \\
+\hline
 \end{tabular}
-\end{center}
+\end{table}
 
-W tej sekcji należy wskazać:
+Założenia planowanych badań:
 \begin{itemize}
-    \item liczbę epizodów uczenia,
-    \item liczbę powtórzeń eksperymentu albo uzasadnienie braku powtórzeń,
-    \item parametry uczenia,
-    \item metryki oceny,
-    \item warianty środowiska, map lub funkcji nagrody,
-    \item sposób porównania z agentem bazowym.
+    \item \textbf{Liczba epizodów uczenia:} Bazowo $3000$ epizodów treningowych (z możliwością zwiększenia do $5000$ na trudniejszej mapie) oraz $100$ epizodów fazy testowej po zakończeniu treningu.
+    \item \textbf{Liczba powtórzeń:} Każdy eksperyment zostanie powtórzony dla $5$ różnych ziaren losowości (\texttt{seed}), a końcowe wyniki zostaną uśrednione wraz z odchyleniem standardowym.
+    \item \textbf{Parametry uczenia:} Współczynnik uczenia $\alpha \in \{0{,}1, 0{,}3\}$, współczynnik dyskontowania $\gamma \in \{0{,}9, 0{,}99\}$, strategia $\varepsilon$-greedy z $\varepsilon$ malejącym od $1{,}0$ do $0{,}05$.
+    \item \textbf{Metryki oceny:} Średni zwrot na epizod, skuteczność dostarczenia paczki (\%), średnia długość epizodu oraz rozkład przyczyn porażek (rozładowanie baterii, pułapka, przekroczenie limitu kroków).
+    \item \textbf{Warianty środowiska:} Porównanie działania agenta na domyślnej mapie $6 \times 5$ (wymagającej doładowania po drodze) oraz na dodatkowych wariantach o zmienionym układzie przeszkód, pułapek i limicie energii.
+    \item \textbf{Porównanie z agentem bazowym:} Każdy wariant agenta uczącego się będzie bezpośrednio porównany z wynikami agenta losowego (\texttt{RandomAgent}) uzyskanymi na tej samej mapie.
 \end{itemize}
 
 \section{Wyniki}
